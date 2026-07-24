@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="expenseTrackerApp">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker | Team 404</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome CDN -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Custom Stylesheet -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- AngularJS 1.x CDN -->
+    <script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.2/angular.min.js"></script>
+</head>
+<body ng-controller="ExpenseController" ng-class="{'dark-mode': isDarkMode}">
+
+    <!-- Fake Loading Screen -->
+    <div id="loading-screen" ng-show="isLoading">
+        <div class="loader-content">
+            <i class="fa-solid fa-wallet fa-spin"></i>
+            <h2>Team 404 Expense Tracker Loading...</h2>
+            <p>Initializing secure financial vault</p>
+        </div>
+    </div>
+
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-brand">
+            <i class="fa-solid fa-chart-pie brand-icon"></i>
+            <span class="brand-title">ExpenseTracker</span>
+            <span class="badge-team">Team 404</span>
+        </div>
+        <div class="nav-links">
+            <a href="#dashboard" class="nav-item active"><i class="fa-solid fa-house"></i> Dashboard</a>
+            <a href="#transactions" class="nav-item"><i class="fa-solid fa-list-check"></i> Transactions</a>
+            <a href="#budgets" class="nav-item"><i class="fa-solid fa-wallet"></i> Budgets</a>
+            <a href="#insights" class="nav-item"><i class="fa-solid fa-lightbulb"></i> Insights</a>
+        </div>
+        <div class="nav-actions">
+            <button class="theme-toggle-btn" ng-click="toggleDarkMode()" title="Toggle Dark/Light Mode">
+                <i class="fa-solid" ng-class="isDarkMode ? 'fa-sun' : 'fa-moon'"></i>
+            </button>
+            <div class="user-profile">
+                <i class="fa-solid fa-user-shield"></i>
+                <span>MCA Admin</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <main class="main-container">
+
+        <!-- Welcome Banner -->
+        <section class="welcome-banner">
+            <div class="banner-text">
+                <h1>Welcome back, MCA Bootcamp Lead! 👋</h1>
+                <p>Here is your financial overview and real-time expense tracking summary for today, <strong>{{ currentDate | date:'fullDate' }}</strong>.</p>
+            </div>
+            <div class="banner-stats-pill">
+                <i class="fa-solid fa-shield-halved"></i>
+                <span>System Status: Optimal</span>
+            </div>
+        </section>
+
+        <!-- 2. DASHBOARD SECTION -->
+        <section id="dashboard" class="dashboard-section">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-gauge-high"></i> Financial Dashboard</h2>
+                <span class="date-badge"><i class="fa-regular fa-calendar"></i> {{ currentDate | date:'mediumDate' }}</span>
+            </div>
+
+            <div class="metrics-grid">
+                <!-- Total Income Card -->
+                <div class="metric-card income-card">
+                    <div class="card-icon"><i class="fa-solid fa-arrow-trend-up"></i></div>
+                    <div class="card-info">
+                        <span class="card-label">Total Income</span>
+                        <h3 class="card-value">{{ getTotalIncome() | currency:'₹':2 }}</h3>
+                        <span class="card-sub text-success"><i class="fa-solid fa-circle-check"></i> Verified inflows</span>
+                    </div>
+                </div>
+
+                <!-- Total Expenses Card -->
+                <div class="metric-card expense-card">
+                    <div class="card-icon"><i class="fa-solid fa-arrow-trend-down"></i></div>
+                    <div class="card-info">
+                        <span class="card-label">Total Expenses</span>
+                        <h3 class="card-value">{{ getTotalExpense() | currency:'₹':2 }}</h3>
+                        <span class="card-sub text-danger"><i class="fa-solid fa-triangle-exclamation"></i> Outflows tracked</span>
+                    </div>
+                </div>
+
+                <!-- Current Balance Card -->
+                <div class="metric-card balance-card" ng-class="{'negative-balance': getBalance() < 0}">
+                    <div class="card-icon"><i class="fa-solid fa-wallet"></i></div>
+                    <div class="card-info">
+                        <span class="card-label">Current Balance</span>
+                        <h3 class="card-value">{{ getBalance() | currency:'₹':2 }}</h3>
+                        <span class="card-sub">{{ getBalance() >= 0 ? 'Healthy Liquidity' : 'Deficit Alert' }}</span>
+                    </div>
+                </div>
+
+                <!-- Monthly Budget Card -->
+                <div class="metric-card budget-card">
+                    <div class="card-icon"><i class="fa-solid fa-bullseye"></i></div>
+                    <div class="card-info">
+                        <span class="card-label">Monthly Budget</span>
+                        <h3 class="card-value">{{ monthlyBudget | currency:'₹':0 }}</h3>
+                        <span class="card-sub">Cap Limit</span>
+                    </div>
+                </div>
+
+                <!-- Budget Remaining Card -->
+                <div class="metric-card remaining-card" ng-class="{'card-danger': getBudgetRemaining() < 0}">
+                    <div class="card-icon"><i class="fa-solid fa-piggy-bank"></i></div>
+                    <div class="card-info">
+                        <span class="card-label">Budget Remaining</span>
+                        <h3 class="card-value">{{ getBudgetRemaining() | currency:'₹':2 }}</h3>
+                        <span class="card-sub">{{ getBudgetPercentage() | number:1 }}% Spent</span>
+                    </div>
+                </div>
+
+                <!-- Total Transactions Card -->
+                <div class="metric-card count-card">
+                    <div class="card-icon"><i class="fa-solid fa-receipt"></i></div>
+                    <div class="card-info">
+                        <span class="card-label">Total Transactions</span>
+                        <h3 class="card-value">{{ transactions.length | number }}</h3>
+                        <span class="card-sub">Active Records</span>
+                    </div>
+                </div>
+
+                <!-- Highest Expense Card -->
+                <div class="metric-card high-exp-card">
+                    <div class="card-icon"><i class="fa-solid fa-fire"></i></div>
+                    <div class="card-info">
+                        <span class="card-label">Highest Expense</span>
+                        <h3 class="card-value">{{ getHighestExpense() | currency:'₹':2 }}</h3>
+                        <span class="card-sub">Peak Outflow</span>
+                    </div>
+                </div>
+
+                <!-- Highest Income Card -->
+                <div class="metric-card high-inc-card">
+                    <div class="card-icon"><i class="fa-solid fa-award"></i></div>
+                    <div class="card-info">
+                        <span class="card-label">Highest Income</span>
+                        <h3 class="card-value">{{ getHighestIncome() | currency:'₹':2 }}</h3>
+                        <span class="card-sub">Peak Inflow</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Two Column Layout: Add Form & Quick Summaries -->
+        <div class="workspace-grid">
+
+            <!-- 3. ADD TRANSACTION FORM -->
+            <section class="form-section card-box">
+                <div class="section-header">
+                    <h2><i class="fa-solid fa-circle-plus"></i> Add New Transaction</h2>
+                    <span class="form-mode-badge" ng-show="isEditing">Editing Mode (ID: {{ activeEditId }})</span>
+                    <span class="form-mode-badge" ng-hide="isEditing">New Entry</span>
+                </div>
+
+                <form name="transactionForm" ng-submit="saveTransaction()" novalidate>
+                    
+                    <!-- Transaction ID (Auto Generated & Readonly) -->
+                    <div class="form-group">
+                        <label><i class="fa-solid fa-fingerprint"></i> Transaction ID</label>
+                        <input type="text" class="form-control" ng-model="form.id" ng-readonly="true">
+                    </div>
+
+                    <!-- Title -->
+                    <div class="form-group" ng-class="{'has-error': transactionForm.title.$invalid && transactionForm.title.$dirty}">
+                        <label><i class="fa-solid fa-heading"></i> Title <span class="required">*</span></label>
+                        <input type="text" name="title" class="form-control" ng-model="form.title" placeholder="e.g. Groceries, Client Bonus" required ng-minlength="3" ng-maxlength="40">
+                        <div class="error-messages" ng-show="transactionForm.title.$dirty && transactionForm.title.$invalid">
+                            <span ng-show="transactionForm.title.$error.required">Title is mandatory.</span>
+                            <span ng-show="transactionForm.title.$error.minlength">Title must be at least 3 characters.</span>
+                            <span ng-show="transactionForm.title.$error.maxlength">Title cannot exceed 40 characters.</span>
+                        </div>
+                    </div>
+
+                    <!-- Transaction Type -->
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-exchange-alt"></i> Type <span class="required">*</span></label>
+                            <select name="type" class="form-control" ng-model="form.type" required ng-change="onTypeChange()">
+                                <option value="">Select Type</option>
+                                <option value="Income">Income</option>
+                                <option value="Expense">Expense</option>
+                            </select>
+                        </div>
+
+                        <!-- Category -->
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-tag"></i> Category <span class="required">*</span></label>
+                            <select name="category" class="form-control" ng-model="form.category" required ng-options="cat for cat in getAvailableCategories()">
+                                <option value="">Select Category</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Payment Method & Amount -->
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-credit-card"></i> Payment Method <span class="required">*</span></label>
+                            <select name="paymentMethod" class="form-control" ng-model="form.paymentMethod" required>
+                                <option value="">Select Method</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Card">Card</option>
+                                <option value="UPI">UPI</option>
+                                <option value="Net Banking">Net Banking</option>
+                                <option value="Wallet">Wallet</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group" ng-class="{'has-error': transactionForm.amount.$invalid && transactionForm.amount.$dirty}">
+                            <label><i class="fa-solid fa-indian-rupee-sign"></i> Amount (₹) <span class="required">*</span></label>
+                            <input type="number" name="amount" class="form-control" ng-model="form.amount" placeholder="0.00" required min="1" max="1000000" step="0.01">
+                            <div class="error-messages" ng-show="transactionForm.amount.$dirty && transactionForm.amount.$invalid">
+                                <span ng-show="transactionForm.amount.$error.required">Amount is required.</span>
+                                <span ng-show="transactionForm.amount.$error.min">Minimum amount is ₹1.</span>
+                                <span ng-show="transactionForm.amount.$error.max">Maximum amount is ₹10,00,000.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Date & Description -->
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label><i class="fa-regular fa-calendar-days"></i> Date <span class="required">*</span></label>
+                            <input type="date" name="date" class="form-control" ng-model="form.date" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label><i class="fa-solid fa-align-left"></i> Description</label>
+                            <input type="text" class="form-control" ng-model="form.description" placeholder="Optional notes...">
+                        </div>
+                    </div>
+
+                    <!-- Form Action Buttons -->
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary" ng-disabled="transactionForm.$invalid">
+                            <i class="fa-solid fa-floppy-disk"></i> {{ isEditing ? 'Update Transaction' : 'Save Transaction' }}
+                        </button>
+                        <button type="button" class="btn btn-secondary" ng-click="resetForm()">
+                            <i class="fa-solid fa-rotate-right"></i> Reset
+                        </button>
+                    </div>
+
+                </form>
+            </section>
+
+            <!-- 5. BUDGET SECTION -->
+            <section id="budgets" class="budget-section card-box">
+                <div class="section-header">
+                    <h2><i class="fa-solid fa-wallet"></i> Budget Control Center</h2>
+                </div>
+
+                <div class="budget-input-wrapper">
+                    <label><i class="fa-solid sliders"></i> Set Monthly Target Budget (₹)</label>
+                    <div class="input-with-btn">
+                        <input type="number" class="form-control" ng-model="monthlyBudget" min="1000" step="500">
+                        <span class="currency-tag">INR</span>
+                    </div>
+                </div>
+
+                <div class="budget-progress-container">
+                    <div class="budget-stats-row">
+                        <span>Spent: <strong>{{ getTotalExpense() | currency:'₹':2 }}</strong></span>
+                        <span>Budget: <strong>{{ monthlyBudget | currency:'₹':0 }}</strong></span>
+                    </div>
+
+                    <!-- Progress Bar with ng-style & ng-class -->
+                    <div class="progress-bar-bg">
+                        <div class="progress-bar-fill" ng-style="{'width': getBudgetPercentage() + '%'}" ng-class="{'bg-success': getBudgetPercentage() <= 75, 'bg-warning': getBudgetPercentage() > 75 && getBudgetPercentage() <= 100, 'bg-danger': getBudgetPercentage() > 100}"></div>
+                    </div>
+
+                    <div class="budget-status-badge-wrapper">
+                        <!-- ng-switch for Status -->
+                        <div ng-switch="getBudgetStatus()">
+                            <span class="status-pill status-success" ng-switch-when="Within Budget">
+                                <i class="fa-solid fa-shield-check"></i> Within Budget ({{ getBudgetPercentage() | number:1 }}%)
+                            </span>
+                            <span class="status-pill status-warning" ng-switch-when="Almost Full">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Almost Full ({{ getBudgetPercentage() | number:1 }}%)
+                            </span>
+                            <span class="status-pill status-danger" ng-switch-when="Exceeded">
+                                <i class="fa-solid fa-triangle-exclamation"></i> Exceeded Limit! ({{ getBudgetPercentage() | number:1 }}%)
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Category Breakdown Mini Preview -->
+                <div class="mini-category-preview">
+                    <h3><i class="fa-solid fa-chart-bar"></i> Top Spending Categories</h3>
+                    <div class="category-summary-list">
+                        <div class="cat-sum-item" ng-repeat="cat in categoriesList" ng-if="getCategoryTotal(cat) > 0">
+                            <span class="cat-name"><i class="fa-solid fa-tag"></i> {{ cat }}</span>
+                            <span class="cat-amount">{{ getCategoryTotal(cat) | currency:'₹':0 }}</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- 8. SEARCH & FILTER BAR -->
+        <section class="filter-search-section card-box">
+            <div class="filter-grid">
+                <div class="search-box">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input type="text" class="form-control" ng-model="searchQuery.title" placeholder="Search transactions by title or description...">
+                </div>
+
+                <div class="filter-dropdown">
+                    <select class="form-control" ng-model="filterType">
+                        <option value="">All Types</option>
+                        <option value="Income">Income Only</option>
+                        <option value="Expense">Expense Only</option>
+                    </select>
+                </div>
+
+                <div class="filter-dropdown">
+                    <select class="form-control" ng-model="filterCategory">
+                        <option value="">All Categories</option>
+                        <option ng-repeat="cat in categoriesList" value="{{ cat }}">{{ cat }}</option>
+                    </select>
+                </div>
+
+                <div class="filter-dropdown">
+                    <select class="form-control" ng-model="filterMethod">
+                        <option value="">All Payment Methods</option>
+                        <option value="Cash">Cash</option>
+                        <option value="Card">Card</option>
+                        <option value="UPI">UPI</option>
+                        <option value="Net Banking">Net Banking</option>
+                        <option value="Wallet">Wallet</option>
+                    </select>
+                </div>
+
+                <button class="btn btn-secondary clear-filters-btn" ng-click="clearFilters()">
+                    <i class="fa-solid fa-filter-circle-xmark"></i> Clear Filters
+                </button>
+            </div>
+        </section>
+
+        <!-- 4. TRANSACTION HISTORY SECTION -->
+        <section id="transactions" class="history-section card-box">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-list-check"></i> Transaction Ledger</h2>
+                <span class="badge-count">Showing {{ (filteredTransactions = (transactions | filter:searchQuery | filter:{type: filterType} | filter:{category: filterCategory} | filter:{paymentMethod: filterMethod})).length }} entries</span>
+            </div>
+
+            <!-- Responsive Table Wrapper -->
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Title & Description</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- ng-repeat with filters -->
+                        <tr ng-repeat="t in filteredTransactions | orderBy:'date':true">
+                            <td><span class="id-tag">{{ t.id }}</span></td>
+                            <td>
+                                <div class="t-title">{{ t.title | uppercase }}</div>
+                                <div class="t-desc" ng-if="t.description">{{ t.description | lowercase }}</div>
+                            </td>
+                            <td>
+                                <span class="badge-type" ng-class="{'badge-income': t.type === 'Income', 'badge-expense': t.type === 'Expense'}">
+                                    <i class="fa-solid" ng-class="t.type === 'Income' ? 'fa-arrow-down' : 'fa-arrow-up'"></i> {{ t.type }}
+                                </span>
+                            </td>
+                            <td><span class="category-badge"><i class="fa-solid fa-tag"></i> {{ t.category }}</span></td>
+                            <td>
+                                <span ng-class="t.type === 'Income' ? 'text-success font-bold' : 'text-danger font-bold'">
+                                    {{ t.type === 'Income' ? '+' : '-' }}{{ t.amount | currency:'₹':2 }}
+                                </span>
+                            </td>
+                            <td><span class="method-tag">{{ t.paymentMethod }}</span></td>
+                            <td>{{ t.date | date:'mediumDate' }}</td>
+                            <td>
+                                <span class="status-dot-active" title="Verified Transaction"></span> Verified
+                            </td>
+                            <td>
+                                <div class="action-buttons">
+                                    <button class="btn-icon btn-edit" ng-click="editTransaction(t)" title="Edit Transaction">
+                                        <i class="fa-solid fa-pen-to-square"></i>
+                                    </button>
+                                    <button class="btn-icon btn-delete" ng-click="deleteTransaction(t.id)" title="Delete Transaction">
+                                        <i class="fa-solid fa-trash-can"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+
+                        <!-- Empty State Illustration -->
+                        <tr ng-if="filteredTransactions.length === 0">
+                            <td colspan="9" class="empty-state-cell">
+                                <div class="empty-state">
+                                    <i class="fa-solid fa-folder-open empty-icon"></i>
+                                    <h3>No Transactions Found</h3>
+                                    <p>No financial records match your current filters or search query.</p>
+                                    <button class="btn btn-primary" ng-click="clearFilters()">Reset Search Filters</button>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 6. CATEGORY SUMMARY SECTION -->
+        <section class="category-summary-section card-box">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-chart-pie"></i> Category Breakdown Analysis</h2>
+            </div>
+
+            <div class="category-grid">
+                <div class="category-card" ng-repeat="cat in categoriesList">
+                    <div class="cat-card-header">
+                        <span class="cat-title"><i class="fa-solid fa-tag"></i> {{ cat }}</span>
+                        <span class="cat-count-badge">{{ getCategoryCount(cat) }} txns</span>
+                    </div>
+                    <div class="cat-card-body">
+                        <h3 class="cat-total-amt">{{ getCategoryTotal(cat) | currency:'₹':2 }}</h3>
+                        <div class="cat-progress-bg">
+                            <div class="cat-progress-fill" ng-style="{'width': getCategoryPercentage(cat) + '%'}"></div>
+                        </div>
+                        <span class="cat-percentage-text">{{ getCategoryPercentage(cat) | number:1 }}% of total expenses</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. FINANCIAL INSIGHTS & ANALYTICS -->
+        <section id="insights" class="insights-section card-box">
+            <div class="section-header">
+                <h2><i class="fa-solid fa-lightbulb"></i> Financial Intelligence & Insights</h2>
+                <span class="badge-team">Team 404 Analytics Engine</span>
+            </div>
+
+            <div class="insights-grid">
+                <div class="insight-item">
+                    <div class="insight-icon bg-blue"><i class="fa-solid fa-fire"></i></div>
+                    <div class="insight-content">
+                        <span>Highest Expense Category</span>
+                        <h4>{{ getHighestExpenseCategory() }}</h4>
+                    </div>
+                </div>
+
+                <div class="insight-item">
+                    <div class="insight-icon bg-green"><i class="fa-solid fa-award"></i></div>
+                    <div class="insight-content">
+                        <span>Highest Income Source</span>
+                        <h4>{{ getHighestIncomeCategory() }}</h4>
+                    </div>
+                </div>
+
+                <div class="insight-item">
+                    <div class="insight-icon bg-purple"><i class="fa-solid fa-calculator"></i></div>
+                    <div class="insight-content">
+                        <span>Average Expense / Txn</span>
+                        <h4>{{ getAverageExpense() | currency:'₹':2 }}</h4>
+                    </div>
+                </div>
+
+                <div class="insight-item">
+                    <div class="insight-icon bg-teal"><i class="fa-solid fa-wallet"></i></div>
+                    <div class="insight-content">
+                        <span>Net Savings</span>
+                        <h4 ng-class="{'text-danger': getSavings() < 0, 'text-success': getSavings() >= 0}">{{ getSavings() | currency:'₹':2 }}</h4>
+                    </div>
+                </div>
+
+                <div class="insight-item">
+                    <div class="insight-icon bg-orange"><i class="fa-solid fa-arrow-up-right-dots"></i></div>
+                    <div class="insight-content">
+                        <span>Largest Single Transaction</span>
+                        <h4>{{ getLargestTransaction() | currency:'₹':2 }}</h4>
+                    </div>
+                </div>
+
+                <div class="insight-item">
+                    <div class="insight-icon bg-indigo"><i class="fa-solid fa-bullseye"></i></div>
+                    <div class="insight-content">
+                        <span>Monthly Budget Health</span>
+                        <h4>{{ getBudgetStatus() }}</h4>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2026 Team 404 | MCA Bootcamp Final Project. Built with AngularJS (1.x) & Professional Architecture Standards.</p>
+    </footer>
+
+    <!-- Application Script -->
+    <script src="js/app.js"></script>
+</body>
+</html>
