@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="moneyQuestApp">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>404 Money Quest - Creative Expense Scrapbook</title>
+
+<!-- Google Fonts: Instrument Serif for headers, Space Grotesk for titles, Courier Prime for retro mono look -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Instrument+Serif:ital@0;1&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+<!-- Font Awesome Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<!-- Chart.js Library -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+  :root {
+    --bg-canvas: #f4f1ea;
+    --card-bg: #fcfbf7;
+    --border-color: #1e1e1e;
+    --text-primary: #1e1e1e;
+    --text-muted: #5a5a5a;
+    
+    /* Scrapbook Theme Pastels */
+    --accent-lime: #d2f883;
+    --accent-pink: #ffc2df;
+    --accent-lavender: #e2d2fe;
+    --accent-blue: #bfe8ff;
+    --accent-amber: #ffe396;
+    --shadow-hard: 4px 4px 0px var(--border-color);
+    --shadow-hard-sm: 2px 2px 0px var(--border-color);
+  }
+
+  body.dark {
+    --bg-canvas: #18171d;
+    --card-bg: #22202a;
+    --border-color: #f4f1ea;
+    --text-primary: #f4f1ea;
+    --text-muted: #b0aeb8;
+    --shadow-hard: 4px 4px 0px #000000;
+    --shadow-hard-sm: 2px 2px 0px #000000;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: 'Courier Prime', monospace;
+    line-height: 1.5;
+    padding: 20px;
+    background-image: radial-gradient(var(--border-color) 0.75px, transparent 0.75px);
+    background-size: 16px 16px;
+    transition: background-color 0.3s ease;
+  }
+
+  /* Container */
+  .scrapbook-app {
+    max-width: 1100px;
+    margin: 0 auto;
+    border: 3px solid var(--border-color);
+    background: var(--card-bg);
+    border-radius: 24px;
+    box-shadow: 8px 8px 0px var(--border-color);
+    overflow: hidden;
+  }
+
+  /* Header / Navigation */
+  header.scrapbook-header {
+    border-bottom: 3px solid var(--border-color);
+    padding: 20px 30px;
+    background: var(--card-bg);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-logo {
+    background: var(--accent-lime);
+    border: 2px solid var(--border-color);
+    padding: 6px 14px;
+    border-radius: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  .brand-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 2.2rem;
+    font-style: italic;
+  }
+
+  nav.nav-tabs {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .nav-btn {
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    padding: 8px 16px;
+    border: 2px solid var(--border-color);
+    border-radius: 30px;
+    background: #ffffff;
+    color: var(--text-primary);
+    cursor: pointer;
+    box-shadow: var(--shadow-hard-sm);
+    transition: all 0.15s ease;
+  }
+
+  .nav-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0px var(--border-color);
+  }
+
+  .nav-btn.active {
+    background: var(--accent-lavender);
+    transform: translate(1px, 1px);
+    box-shadow: none;
+  }
+
+  .theme-toggle-btn {
+    border: 2px solid var(--border-color);
+    background: var(--accent-pink);
+    padding: 8px 14px;
+    border-radius: 30px;
+    cursor: pointer;
+    font-family: 'Courier Prime', monospace;
+    font-weight: 700;
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  /* Main Layout */
+  .content-area {
+    padding: 30px;
+  }
+
+  .section-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 2.8rem;
+    font-weight: 400;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  .section-title span {
+    background: var(--accent-pink);
+    padding: 2px 14px;
+    border-radius: 50px;
+    border: 2px solid var(--border-color);
+    font-style: italic;
+  }
+
+  /* Sticker Cards */
+  .sticker-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+    margin-bottom: 30px;
+  }
+
+  .sticker-card {
+    background: var(--card-bg);
+    border: 2px solid var(--border-color);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: var(--shadow-hard);
+    position: relative;
+    transition: transform 0.2s ease;
+  }
+
+  .sticker-card:hover {
+    transform: translateY(-4px) rotate(-0.5deg);
+  }
+
+  .sticker-card.lime { background: var(--accent-lime); }
+  .sticker-card.pink { background: var(--accent-pink); }
+  .sticker-card.blue { background: var(--accent-blue); }
+  .sticker-card.lavender { background: var(--accent-lavender); }
+  .sticker-card.amber { background: var(--accent-amber); }
+
+  .sticker-label {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .sticker-value {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+
+  /* Grid Layouts */
+  .summary-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+  }
+
+  @media (max-width: 768px) {
+    .summary-layout { grid-template-columns: 1fr; }
+  }
+
+  .scrapbook-card {
+    border: 2.5px solid var(--border-color);
+    border-radius: 20px;
+    padding: 24px;
+    background: #ffffff;
+    box-shadow: var(--shadow-hard);
+  }
+
+  body.dark .scrapbook-card {
+    background: var(--card-bg);
+  }
+
+  /* Form Elements */
+  .scrapbook-form {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  .form-group {
+    display: flex;
+    
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group.full { grid-column: 1 / -1; }
+
+  label {
+    font-weight: 700;
+    font-size: 0.9rem;
+  }
+
+  input, select, textarea {
+    font-family: 'Courier Prime', monospace;
+    padding: 10px 14px;
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    outline: none;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: #000000;
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  .action-btn {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    padding: 12px 24px;
+    border: 2.5px solid var(--border-color);
+    border-radius: 40px;
+    background: var(--accent-lime);
+    color: var(--border-color);
+    cursor: pointer;
+    box-shadow: var(--shadow-hard);
+    transition: all 0.15s ease;
+  }
+
+  .action-btn:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0px var(--border-color);
+  }
+
+  .action-btn:active {
+    transform: translate(2px, 2px);
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  /* Category Quick Pills */
+  .pill-btn {
+    font-family: 'Courier Prime', monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 6px 12px;
+    border: 2px solid var(--border-color);
+    border-radius: 20px;
+    cursor: pointer;
+    box-shadow: var(--shadow-hard-sm);
+    transition: transform 0.15s ease;
+  }
+
+  .pill-btn:hover {
+    transform: scale(1.05);
+  }
+
+  /* Table styling */
+  .txn-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr 1fr auto;
+    align-items: center;
+    padding: 12px;
+    border-bottom: 2px dashed var(--border-color);
+    gap: 10px;
+  }
+
+  .txn-head {
+    font-weight: 700;
+    border-bottom: 2.5px solid var(--border-color);
+    background: var(--accent-amber);
+    border-radius: 10px;
+  }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 20px;
+    border-top: 3px solid var(--border-color);
+    font-weight: 700;
+    font-size: 0.85rem;
+    background: var(--card-bg);
+  }
+</style>
+</head>
+
+<body ng-controller="MainController as vm" ng-class="{'dark': vm.darkMode}">
+
+<div class="scrapbook-app">
+
+  <!-- ============ HEADER & NAVIGATION ============ -->
+  <header class="scrapbook-header">
+    <div class="brand">
+      <span class="brand-logo">404</span>
+      <span class="brand-title">Money Quest</span>
+    </div>
+
+    <nav class="nav-tabs">
+      <button class="nav-btn" ng-click="vm.setTab('dashboard')" ng-class="{active: vm.activeTab === 'dashboard'}">
+        <i class="fa-solid fa-shapes"></i> Dashboard
+      </button>
+      <button class="nav-btn" ng-click="vm.setTab('transactions')" ng-class="{active: vm.activeTab === 'transactions'}">
+        <i class="fa-solid fa-receipt"></i> Transactions
+      </button>
+      <button class="nav-btn" ng-click="vm.setTab('budget')" ng-class="{active: vm.activeTab === 'budget'}">
+        <i class="fa-solid fa-sliders"></i> Budget
+      </button>
+      <button class="nav-btn" ng-click="vm.setTab('summary')" ng-class="{active: vm.activeTab === 'summary'}">
+        <i class="fa-solid fa-pie-chart"></i> Summary
+      </button>
+    </nav>
+
+    <button class="theme-toggle-btn" ng-click="vm.toggleDarkMode()">
+      <i class="fa-solid" ng-class="vm.darkMode ? 'fa-sun' : 'fa-moon'"></i>
+      {{ vm.darkMode ? 'Light' : 'Dark' }}
+    </button>
+  </header>
+
+  <!-- ============ MAIN CONTENT ============ -->
+  <div class="content-area">
+
+    <!-- DASHBOARD TAB -->
+    <section ng-show="vm.activeTab === 'dashboard'">
+      <h2 class="section-title">Transform chaos into <span>clarity</span></h2>
+
+      <div class="sticker-grid">
+        <div class="sticker-card lime">
+          <div class="sticker-label">Current Balance</div>
+          <div class="sticker-value">{{ vm.currentBalance() | currency:'₹':0 }}</div>
+        </div>
+        <div class="sticker-card lavender">
+          <div class="sticker-label">Total Income</div>
+          <div class="sticker-value">{{ vm.totalIncome() | currency:'₹':0 }}</div>
+        </div>
+        <div class="sticker-card pink">
+          <div class="sticker-label">Total Expense</div>
+          <div class="sticker-value">{{ vm.totalExpense() | currency:'₹':0 }}</div>
+        </div>
+        <div class="sticker-card blue">
+          <div class="sticker-label">Savings Rate</div>
+          <div class="sticker-value">{{ vm.savingsRate() }}%</div>
+        </div>
+      </div>
+
+      <div class="summary-layout">
+        <div class="scrapbook-card">
+          <h3 style="font-family: 'Space Grotesk', sans-serif; margin-bottom: 15px;">
+            <i class="fa-solid fa-bolt"></i> Quest Insight
+          </h3>
+          <div style="font-size: 3rem; text-align: center; margin: 10px 0;">{{ vm.moneyPersonality().emoji }}</div>
+          <h4 style="text-align: center; font-size: 1.3rem; margin-bottom: 8px;">{{ vm.moneyPersonality().title }}</h4>
+          <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem;">{{ vm.moneyPersonality().description }}</p>
+        </div>
+
+        <div class="scrapbook-card">
+          <h3 style="font-family: 'Space Grotesk', sans-serif; margin-bottom: 15px;">
+            <i class="fa-solid fa-crown"></i> Quest Rank
+          </h3>
+          <div style="background: var(--accent-amber); padding: 15px; border-radius: 12px; border: 2px solid var(--border-color); text-align: center;">
+            <div style="font-size: 2.5rem;">{{ vm.whimsicalBadge().emoji }}</div>
+            <div style="font-weight: 700; font-size: 1.2rem;">{{ vm.whimsicalBadge().title }}</div>
+            <p style="font-size: 0.85rem; italic; margin-top: 5px;">"{{ vm.whimsicalBadge().quote }}"</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS TAB -->
+    <section ng-show="vm.activeTab === 'transactions'">
+      <h2 class="section-title">Log your <span>journal entries</span></h2>
+
+      <div class="scrapbook-card" style="margin-bottom: 30px;">
+        <h3 style="font-family: 'Space Grotesk', sans-serif; margin-bottom: 15px;">
+          {{ vm.editingId ? 'Edit Entry' : 'New Entry' }}
+        </h3>
+        <form name="txnForm" ng-submit="vm.submitTransaction(txnForm)" class="scrapbook-form" novalidate>
+          <div class="form-group">
+            <label>Title</label>
+            <input type="text" ng-model="vm.form.title" placeholder="e.g. Swiggy Order" required>
+          </div>
+
+          <div class="form-group">
+            <label>Type</label>
+            <select ng-model="vm.form.type" required>
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Category</label>
+            <select ng-model="vm.form.category" ng-options="c for c in vm.categories" required>
+              <option value="">Select Category</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Amount (₹)</label>
+            <input type="number" ng-model="vm.form.amount" placeholder="0.00" required min="1">
+          </div>
+
+          <div class="form-group">
+            <label>Payment Method</label>
+            <select ng-model="vm.form.paymentMethod" ng-options="p for p in vm.paymentMethods" required>
+              <option value="">Select Method</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" ng-model="vm.form.date" required>
+          </div>
+
+          <div class="form-group full">
+            <button type="submit" class="action-btn" ng-disabled="txnForm.$invalid">
+              <i class="fa-solid fa-plus"></i> {{ vm.editingId ? 'Save Entry' : 'Add Entry' }}
+            </button>
+            <button type="button" class="nav-btn" ng-if="vm.editingId" ng-click="vm.cancelEdit()" style="margin-left: 10px;">Cancel</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Transaction List -->
+      <div class="scrapbook-card">
+        <h3 style="font-family: 'Space Grotesk', sans-serif; margin-bottom: 15px;">Logged Entries</h3>
+        <div class="txn-row txn-head">
+          <span>Title</span>
+          <span>Category</span>
+          <span>Method</span>
+          <span>Date</span>
+          <span>Amount</span>
+          <span>Actions</span>
+        </div>
+        <div class="txn-row" ng-repeat="txn in vm.transactions | orderBy:'-date'">
+          <span style="font-weight: 700;">{{ txn.title }}</span>
+          <span>{{ txn.category }}</span>
+          <span>{{ txn.paymentMethod }}</span>
+          <span>{{ txn.date | date:'dd MMM yyyy' }}</span>
+          <span style="font-weight: 700;" ng-style="{'color': txn.type === 'income' ? '#2e7d32' : '#c62828'}">
+            {{ txn.type === 'income' ? '+' : '-' }}₹{{ txn.amount }}
+          </span>
+          <span>
+            <button class="pill-btn" ng-click="vm.editTransaction(txn)"><i class="fa-solid fa-pen"></i></button>
+            <button class="pill-btn" ng-click="vm.deleteTransaction(txn.id)" style="background: var(--accent-pink);"><i class="fa-solid fa-trash"></i></button>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- BUDGET TAB -->
+    <section ng-show="vm.activeTab === 'budget'">
+      <h2 class="section-title">Set your <span>guardrails</span></h2>
+
+      <div class="sticker-grid">
+        <div class="sticker-card" ng-repeat="cat in vm.categories" ng-if="cat !== 'Salary' && cat !== 'Investment'">
+          <div class="sticker-label">{{ cat }}</div>
+          <div style="margin: 10px 0;">
+            <label style="font-size: 0.8rem;">Limit (₹):</label>
+            <input type="number" ng-model="vm.budgets[cat]" style="width: 100%; margin-top: 4px;">
+          </div>
+          <div style="font-size: 0.85rem; font-weight: 700;">
+            Spent: ₹{{ vm.spentInCategory(cat) }}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUMMARY TAB (INTERACTIVE PIE CHART) -->
+    <section ng-show="vm.activeTab === 'summary'">
+      <h2 class="section-title">Visual <span>expense map</span></h2>
+
+      <div class="summary-layout">
+        <div class="scrapbook-card">
+          <h3 style="font-family: 'Space Grotesk', sans-serif; margin-bottom: 10px;">
+            🎨 Category Breakdown
+          </h3>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 15px;">Click any category pill below to highlight its slice on the chart!</p>
+
+          <div style="position: relative; height: 260px; margin-bottom: 20px;">
+            <canvas id="expensePieChart"></canvas>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
+            <button 
+              type="button"
+              ng-repeat="cat in vm.getActiveExpenseCategories()" 
+              ng-click="vm.highlightChartSlice($index)"
+              class="pill-btn"
+              ng-style="{'background-color': vm.getCategoryColor($index)}">
+              {{ cat }} (₹{{ vm.spentInCategory(cat) }})
+            </button>
+          </div>
+        </div>
+
+        <div class="scrapbook-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <h3 style="font-family: 'Space Grotesk', sans-serif; margin-bottom: 15px;">
+              📊 Key Statistics
+            </h3>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div style="padding: 12px; border: 2px solid var(--border-color); border-radius: 12px; background: var(--accent-pink);">
+                <div style="font-size: 0.8rem; font-weight: 700;">TOP DRAINER</div>
+                <div style="font-size: 1.2rem; font-weight: 700;">{{ vm.highestExpenseCategory() || 'None' }}</div>
+              </div>
+              <div style="padding: 12px; border: 2px solid var(--border-color); border-radius: 12px; background: var(--accent-blue);">
+                <div style="font-size: 0.8rem; font-weight: 700;">FAVORITE PAYMENT METHOD</div>
+                <div style="font-size: 1.2rem; font-weight: 700;">{{ vm.mostUsedPaymentMethod() || 'None' }}</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top: 20px;">
+            <div style="font-weight: 700; font-size: 0.85rem; margin-bottom: 6px;">SAVINGS PROGRESS</div>
+            <div style="height: 20px; border: 2px solid var(--border-color); border-radius: 20px; background: #fff; overflow: hidden;">
+              <div ng-style="{'width': vm.savingsRate() + '%'}" style="height: 100%; background: var(--accent-lime); transition: width 0.5s ease;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- ============ FOOTER ============ -->
+  <footer>
+    <p>Built with ❤️ by Team 404 · Creative Digital Scrapbook Edition</p>
+  </footer>
+
+</div>
+
+<!-- AngularJS App -->
+<script src="https://ajax.googleapis.com/ajax/libs/angularjs/1.8.3/angular.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
