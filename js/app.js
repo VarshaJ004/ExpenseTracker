@@ -12,6 +12,7 @@
   
       // Authentication & App State
       vm.isLoggedIn = false;
+      vm.authMode = 'login'; // 'login' or 'signup'
       vm.activeTab = 'dashboard';
       vm.darkMode = false;
       vm.editingId = null;
@@ -21,15 +22,37 @@
         password: ''
       };
   
+      vm.signupData = {
+        fullName: '',
+        email: '',
+        password: '',
+        confirmPassword: ''
+      };
+  
+      vm.setAuthMode = function (mode) {
+        vm.authMode = mode;
+      };
+  
       vm.login = function (formCtrl) {
         if (formCtrl && formCtrl.$invalid) return;
         vm.isLoggedIn = true;
         vm.setTab('dashboard');
       };
   
+      vm.signup = function (formCtrl) {
+        if (formCtrl && formCtrl.$invalid) return;
+        if (vm.signupData.password !== vm.signupData.confirmPassword) return;
+  
+        // Automatically log the user in after successful registration
+        vm.isLoggedIn = true;
+        vm.setTab('dashboard');
+      };
+  
       vm.logout = function () {
         vm.isLoggedIn = false;
+        vm.authMode = 'login';
         vm.loginData = { email: '', password: '' };
+        vm.signupData = { fullName: '', email: '', password: '', confirmPassword: '' };
       };
   
       vm.categories = ['Food & Dining', 'Shopping', 'Transportation', 'Bills & Utilities', 'Entertainment', 'Healthcare', 'Salary', 'Investment', 'Other'];
