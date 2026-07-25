@@ -10,10 +10,27 @@
     function MainController($scope, $timeout) {
       var vm = this;
   
-      // App State
+      // Authentication & App State
+      vm.isLoggedIn = false;
       vm.activeTab = 'dashboard';
       vm.darkMode = false;
       vm.editingId = null;
+  
+      vm.loginData = {
+        email: '',
+        password: ''
+      };
+  
+      vm.login = function (formCtrl) {
+        if (formCtrl && formCtrl.$invalid) return;
+        vm.isLoggedIn = true;
+        vm.setTab('dashboard');
+      };
+  
+      vm.logout = function () {
+        vm.isLoggedIn = false;
+        vm.loginData = { email: '', password: '' };
+      };
   
       vm.categories = ['Food & Dining', 'Shopping', 'Transportation', 'Bills & Utilities', 'Entertainment', 'Healthcare', 'Salary', 'Investment', 'Other'];
       vm.paymentMethods = ['UPI', 'Credit Card', 'Debit Card', 'Cash', 'Net Banking'];
@@ -48,14 +65,14 @@
   
       vm.setTab = function (tabName) {
         vm.activeTab = tabName;
-        if (tabName === 'summary') {
+        if (tabName === 'summary' && vm.isLoggedIn) {
           refreshChart();
         }
       };
   
       vm.toggleDarkMode = function () {
         vm.darkMode = !vm.darkMode;
-        if (vm.activeTab === 'summary') {
+        if (vm.activeTab === 'summary' && vm.isLoggedIn) {
           refreshChart();
         }
       };
@@ -80,6 +97,12 @@
         return vm.transactions
           .filter(function (t) { return t.type === 'expense' && t.category === category; })
           .reduce(function (sum, t) { return sum + (t.amount || 0); }, 0);
+      };
+  
+      vm.isOverBudget = function (category) {
+        var limit = parseFloat(vm.budgets[category]) || 0;
+        var spent = vm.spentInCategory(category);
+        return limit > 0 && spent > limit;
       };
   
       vm.savingsRate = function () {
@@ -264,7 +287,5 @@
       function refreshChart() {
         $timeout(function () { vm.renderPieChart(); }, 50);
       }
-  
-      refreshChart();
     }
   })();

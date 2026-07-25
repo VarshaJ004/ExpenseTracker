@@ -178,7 +178,7 @@
     padding: 20px;
     box-shadow: var(--shadow-hard);
     position: relative;
-    transition: transform 0.2s ease;
+    transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
   }
 
   .sticker-card:hover {
@@ -190,6 +190,16 @@
   .sticker-card.blue { background: var(--accent-blue); }
   .sticker-card.lavender { background: var(--accent-lavender); }
   .sticker-card.amber { background: var(--accent-amber); }
+
+  /* Over Budget Warning State */
+  .sticker-card.over-budget {
+    background-color: #ffc2df !important;
+    border-color: #e11d48 !important;
+  }
+
+  .sticker-card.over-budget .spent-text {
+    color: #c62828 !important;
+  }
 
   .sticker-label {
     font-size: 0.85rem;
@@ -237,7 +247,6 @@
 
   .form-group {
     display: flex;
-    
     flex-direction: column;
     gap: 6px;
   }
@@ -264,6 +273,18 @@
     box-shadow: var(--shadow-hard-sm);
   }
 
+  input.ng-invalid.ng-touched {
+    border-color: #e11d48;
+    background-color: #fff0f3;
+  }
+
+  .error-msg {
+    color: #e11d48;
+    font-size: 0.75rem;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
   .action-btn {
     font-family: 'Space Grotesk', sans-serif;
     font-weight: 700;
@@ -285,6 +306,13 @@
 
   .action-btn:active {
     transform: translate(2px, 2px);
+    box-shadow: var(--shadow-hard-sm);
+  }
+
+  .action-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
     box-shadow: var(--shadow-hard-sm);
   }
 
@@ -322,6 +350,12 @@
     border-radius: 10px;
   }
 
+  /* Login Card Specific */
+  .login-card {
+    max-width: 420px;
+    margin: 40px auto;
+  }
+
   /* Footer */
   footer {
     text-align: center;
@@ -345,7 +379,7 @@
       <span class="brand-title">Money Quest</span>
     </div>
 
-    <nav class="nav-tabs">
+    <nav class="nav-tabs" ng-if="vm.isLoggedIn">
       <button class="nav-btn" ng-click="vm.setTab('dashboard')" ng-class="{active: vm.activeTab === 'dashboard'}">
         <i class="fa-solid fa-shapes"></i> Dashboard
       </button>
@@ -360,17 +394,52 @@
       </button>
     </nav>
 
-    <button class="theme-toggle-btn" ng-click="vm.toggleDarkMode()">
-      <i class="fa-solid" ng-class="vm.darkMode ? 'fa-sun' : 'fa-moon'"></i>
-      {{ vm.darkMode ? 'Light' : 'Dark' }}
-    </button>
+    <div style="display: flex; gap: 10px; align-items: center;">
+      <button class="theme-toggle-btn" ng-click="vm.toggleDarkMode()">
+        <i class="fa-solid" ng-class="vm.darkMode ? 'fa-sun' : 'fa-moon'"></i>
+        {{ vm.darkMode ? 'Light' : 'Dark' }}
+      </button>
+      <button class="nav-btn" ng-if="vm.isLoggedIn" ng-click="vm.logout()" style="background: var(--accent-pink);">
+        <i class="fa-solid fa-right-from-bracket"></i> Logout
+      </button>
+    </div>
   </header>
 
   <!-- ============ MAIN CONTENT ============ -->
   <div class="content-area">
 
+    <!-- LOGIN PAGE -->
+    <section ng-if="!vm.isLoggedIn">
+      <div class="scrapbook-card login-card">
+        <h2 class="section-title" style="margin-bottom: 10px;">Welcome <span>Back!</span></h2>
+        <p style="text-align: center; color: var(--text-muted); font-size: 0.9rem; margin-bottom: 24px;">
+          Log in to manage your scrapbook quest.
+        </p>
+
+        <form name="loginForm" ng-submit="vm.login(loginForm)" novalidate style="display: flex; flex-direction: column; gap: 16px;">
+          <div class="form-group">
+            <label>Email Address</label>
+            <input type="email" name="email" ng-model="vm.loginData.email" placeholder="e.g. explorer@quest.com" required>
+            <span class="error-msg" ng-if="loginForm.email.$dirty && loginForm.email.$error.required">Email is required.</span>
+            <span class="error-msg" ng-if="loginForm.email.$dirty && loginForm.email.$error.email">Enter a valid email address.</span>
+          </div>
+
+          <div class="form-group">
+            <label>Password</label>
+            <input type="password" name="password" ng-model="vm.loginData.password" placeholder="••••••••" required ng-minlength="6">
+            <span class="error-msg" ng-if="loginForm.password.$dirty && loginForm.password.$error.required">Password is required.</span>
+            <span class="error-msg" ng-if="loginForm.password.$dirty && loginForm.password.$error.minlength">Password must be at least 6 characters.</span>
+          </div>
+
+          <button type="submit" class="action-btn" style="width: 100%; margin-top: 10px;" ng-disabled="loginForm.$invalid">
+            <i class="fa-solid fa-right-to-bracket"></i> Enter Quest
+          </button>
+        </form>
+      </div>
+    </section>
+
     <!-- DASHBOARD TAB -->
-    <section ng-show="vm.activeTab === 'dashboard'">
+    <section ng-show="vm.isLoggedIn && vm.activeTab === 'dashboard'">
       <h2 class="section-title">Transform chaos into <span>clarity</span></h2>
 
       <div class="sticker-grid">
@@ -416,7 +485,7 @@
     </section>
 
     <!-- TRANSACTIONS TAB -->
-    <section ng-show="vm.activeTab === 'transactions'">
+    <section ng-show="vm.isLoggedIn && vm.activeTab === 'transactions'">
       <h2 class="section-title">Log your <span>journal entries</span></h2>
 
       <div class="scrapbook-card" style="margin-bottom: 30px;">
@@ -498,17 +567,20 @@
     </section>
 
     <!-- BUDGET TAB -->
-    <section ng-show="vm.activeTab === 'budget'">
+    <section ng-show="vm.isLoggedIn && vm.activeTab === 'budget'">
       <h2 class="section-title">Set your <span>guardrails</span></h2>
 
       <div class="sticker-grid">
-        <div class="sticker-card" ng-repeat="cat in vm.categories" ng-if="cat !== 'Salary' && cat !== 'Investment'">
+        <div class="sticker-card" 
+             ng-repeat="cat in vm.categories" 
+             ng-if="cat !== 'Salary' && cat !== 'Investment'"
+             ng-class="{'over-budget': vm.isOverBudget(cat)}">
           <div class="sticker-label">{{ cat }}</div>
           <div style="margin: 10px 0;">
             <label style="font-size: 0.8rem;">Limit (₹):</label>
             <input type="number" ng-model="vm.budgets[cat]" style="width: 100%; margin-top: 4px;">
           </div>
-          <div style="font-size: 0.85rem; font-weight: 700;">
+          <div class="spent-text" style="font-size: 0.85rem; font-weight: 700;">
             Spent: ₹{{ vm.spentInCategory(cat) }}
           </div>
         </div>
@@ -516,7 +588,7 @@
     </section>
 
     <!-- SUMMARY TAB (INTERACTIVE PIE CHART) -->
-    <section ng-show="vm.activeTab === 'summary'">
+    <section ng-show="vm.isLoggedIn && vm.activeTab === 'summary'">
       <h2 class="section-title">Visual <span>expense map</span></h2>
 
       <div class="summary-layout">
